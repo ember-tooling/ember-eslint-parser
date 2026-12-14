@@ -3,14 +3,16 @@ import { ts6Backend } from '../ts6/index.js';
 /**
  * TypeScript 7: typescript-eslint's experimental tsgo project service
  * (typescript-eslint/typescript-eslint#12803), opted into with
- * `projectService: { EXPERIMENTAL_backend: 'tsgo' }`.
+ * `projectService: { EXPERIMENTAL_backend: 'tsgo' }` or, from
+ * typescript-eslint 8.76.0, `projectService: { EXPERIMENTAL_backend: { type: 'tsgo' } }`.
  *
  * tsgo runs in its own process and reads .gts/.gjs through the tsconfig's
  * `contentMappers` (ember-content-mapper). None of the ts6 `ts.sys` shims reach
  * it, and it rejects `extraFileExtensions`.
  */
 export function wantsTs7(options) {
-  return options.projectService?.EXPERIMENTAL_backend === 'tsgo';
+  const backend = options.projectService?.EXPERIMENTAL_backend;
+  return (typeof backend === 'string' ? backend : backend?.type) === 'tsgo';
 }
 
 function isTemplateTagFile(filePath) {

@@ -118,8 +118,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: [tests]
     timeout-minutes: 15
-    # Builds typescript-eslint/typescript-eslint#12803 from source, which is
-    # unreleased and still changing, so a failure here does not fail CI.
+    # typescript-eslint's tsgo backend is experimental and still changing,
+    # so a failure here does not fail CI.
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
@@ -127,8 +127,6 @@ jobs:
         with:
           # ember-content-mapper needs Node 22.21.1+ or 24.10.0+.
           node-version: 24
-      - run: ./scripts/build-typescript-eslint-tsgo.sh "$RUNNER_TEMP/typescript-eslint"
-      - run: node ./scripts/use-typescript-eslint-tarballs.mjs "$RUNNER_TEMP/typescript-eslint" test-projects/gts-ts7
       - run: pnpm install --ignore-workspace --no-frozen-lockfile
         working-directory: test-projects/gts-ts7
       - run: pnpm test:check
