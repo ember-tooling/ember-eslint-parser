@@ -1,5 +1,5 @@
 {
-  "name": "@test-project/gts-ts7",
+  "name": "@test-project/gts-ts7-with-ts6-eslint-only-fallback",
   "private": true,
   "type": "module",
   "scripts": {

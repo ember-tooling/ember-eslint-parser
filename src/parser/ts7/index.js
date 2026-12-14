@@ -42,7 +42,7 @@ export const ts7Backend = {
  * types from tsgo.
  *
  * `experimentalTsgoTemplateTags: true` sends .gts/.gjs files to tsgo anyway.
- * test-projects/gts-ts7-content-mapper compares both paths, so it shows when
+ * test-projects/gts-ts7-1-content-mapper compares both paths, so it shows when
  * the fallback can go.
  */
 const ts6ForTemplateTags = {

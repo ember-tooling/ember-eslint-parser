@@ -126,9 +126,9 @@ jobs:
           # ember-content-mapper needs Node 22.21.1+ or 24.10.0+.
           node-version: 24
       - run: pnpm install --ignore-workspace --no-frozen-lockfile
-        working-directory: test-projects/gts-ts7
+        working-directory: test-projects/gts-ts7-with-ts6-eslint-only-fallback
       - run: pnpm test:check
-        working-directory: test-projects/gts-ts7
+        working-directory: test-projects/gts-ts7-with-ts6-eslint-only-fallback
 
   ts7_content_mapper:
     name: "TS: 7 (tsgo for .gts through ember-content-mapper)"
@@ -146,9 +146,9 @@ jobs:
           # ember-content-mapper needs Node 22.21.1+ or 24.10.0+.
           node-version: 24
       - run: pnpm install --ignore-workspace --no-frozen-lockfile
-        working-directory: test-projects/gts-ts7-content-mapper
+        working-directory: test-projects/gts-ts7-1-content-mapper
       - run: pnpm test:check
-        working-directory: test-projects/gts-ts7-content-mapper
+        working-directory: test-projects/gts-ts7-1-content-mapper
 
   test_eslint-plugin-ember:
     name: "eslint-plugin-ember"
