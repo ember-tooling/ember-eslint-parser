@@ -3,5 +3,6 @@ packages:
   - './test-projects/*'
   - './test-projects/rules/*'
   - './test-projects/configs/*'
-  # Installed on its own, because ember-content-mapper needs Node 24; see the ts7 CI job.
+  # Installed on its own, because ember-content-mapper needs Node 24; see the ts7 CI jobs.
   - '!./test-projects/gts-ts7'
+  - '!./test-projects/gts-ts7-content-mapper'

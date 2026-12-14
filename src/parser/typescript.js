@@ -10,5 +10,5 @@ export { typescriptParser } from './typescript-parser.js';
  * @returns {{ name: string, prepare: Function, finish: Function }}
  */
 export function selectTypescriptBackend(options) {
-  return wantsTs7(options) ? selectTs7Backend(options.filePath) : ts6Backend;
+  return wantsTs7(options) ? selectTs7Backend(options) : ts6Backend;
 }
