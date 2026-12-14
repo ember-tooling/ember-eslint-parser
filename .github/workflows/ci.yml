@@ -114,11 +114,11 @@ jobs:
       - run: pnpm --filter '*' test:fix
 
   ts7:
-    name: "TS: 7 (experimental tsgo backend)"
+    name: "TS: 7.1 (typescript-eslint experimental backend)"
     runs-on: ubuntu-latest
     needs: [tests]
     timeout-minutes: 15
-    # typescript-eslint's tsgo backend is experimental and still changing,
+    # typescript-eslint's TS 7.1 backend is experimental and still changing,
     # so a failure here does not fail CI.
     continue-on-error: true
     steps:
@@ -133,12 +133,12 @@ jobs:
         working-directory: test-projects/gts-ts7-with-ts6-eslint-only-fallback
 
   ts7_content_mapper:
-    name: "TS: 7 (tsgo for .gts through ember-content-mapper)"
+    name: "TS: 7.1 (.gts through ember-content-mapper)"
     runs-on: ubuntu-latest
     needs: [tests]
     timeout-minutes: 15
-    # Compares .gts lint results on tsgo against the ts6 fallback.
-    # It fails until typescript-eslint maps tsgo's AST for content-mapped
+    # Compares .gts lint results on TS 7.1 against the ts6 fallback.
+    # It fails until typescript-eslint maps TS 7.1's AST for content-mapped
     # files back through their spanMap, so a failure here does not fail CI.
     continue-on-error: true
     steps:
