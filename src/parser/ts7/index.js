@@ -1,22 +1,26 @@
-import { ts6Backend } from '../ts6/index.js';
-
 /**
- * TypeScript 7: typescript-eslint's experimental tsgo project service
+ * TypeScript 7.1: typescript-eslint's experimental TS 7.1 project service
  * (typescript-eslint/typescript-eslint#12803), opted into with
- * `projectService: { EXPERIMENTAL_backend: 'tsgo' }`.
+ * `projectService: { EXPERIMENTAL_backend: 'tsgo' }` or, from
+ * typescript-eslint 8.76.0, `projectService: { EXPERIMENTAL_backend: { type: 'tsgo' } }`.
  *
- * tsgo runs in its own process and reads .gts/.gjs through the tsconfig's
+ * TS 7.1 runs in its own process and reads .gts/.gjs through the tsconfig's
  * `contentMappers` (ember-content-mapper). None of the ts6 `ts.sys` shims reach
  * it, and it rejects `extraFileExtensions`.
  */
 export function wantsTs7(options) {
-  return options.projectService?.EXPERIMENTAL_backend === 'tsgo';
+  const backend = options.projectService?.EXPERIMENTAL_backend;
+  return (typeof backend === 'string' ? backend : backend?.type) === 'tsgo';
 }
 
-function isTemplateTagFile(filePath) {
-  return filePath.endsWith('.gts') || filePath.endsWith('.gjs');
-}
-
+/**
+ * Used for every file when the TS 7.1 backend is on, .gts/.gjs included.
+ *
+ * TS 7.1's AST for a content-mapped file is positioned in the transformed text,
+ * and typescript-eslint does not map it back through the file's `spanMap` yet.
+ * Until it does, positions and autofixes in .gts/.gjs files are wrong;
+ * test-projects/gts-ts7-1-content-mapper shows the difference from TS 6.
+ */
 export const ts7Backend = {
   name: 'ts7',
 
@@ -31,26 +35,3 @@ export const ts7Backend = {
 
   finish() {},
 };
-
-/**
- * tsgo's AST for a content-mapped file is positioned in the transformed text,
- * not in the file ESLint sees, and the backend does not map it back through the
- * file's `spanMap`. Until that mapping exists, .gts/.gjs files stay on the
- * classic project service; .ts/.js files that import them still get their
- * types from tsgo.
- */
-const ts6ForTemplateTags = {
-  name: 'ts6 (template-tag fallback)',
-
-  prepare(placeholderJS, options) {
-    return ts6Backend.prepare(placeholderJS, { ...options, projectService: true });
-  },
-
-  finish(result) {
-    ts6Backend.finish(result);
-  },
-};
-
-export function selectTs7Backend(filePath) {
-  return isTemplateTagFile(filePath) ? ts6ForTemplateTags : ts7Backend;
-}
