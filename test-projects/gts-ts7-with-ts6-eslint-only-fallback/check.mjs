@@ -1,12 +1,12 @@
 /**
- * Lints this project with typescript-eslint's experimental TS 7.1 backend
- * (typescript-eslint/typescript-eslint#12803) and checks the exact results.
+ * TS 7.1 is installed next to TS 6, as `@typescript/native`, with
+ * ember-content-mapper in the tsconfig for TS 7.1's own type checking.
+ * typescript-eslint is not told to use its TS 7.1 backend, so linting runs on
+ * TS 6 and checks the exact results.
  *
- * - src/floating-promise.ts is on TS 7.1. Its only error needs the type of a
- *   function imported from a .gts file, which TS 7.1 gets only through the
- *   tsconfig's contentMappers (ember-content-mapper).
- * - src/component.gts is on the ts6 fallback (see src/parser/ts7/index.js).
- * - src-fixable/ checks that autofix output still parses on both paths.
+ * - src/floating-promise.ts: its only error needs the type of a function
+ *   imported from a .gts file.
+ * - src-fixable/ checks that autofix output still parses.
  */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { selectTs7Backend, ts7Backend, wantsTs7 } from '../../src/parser/ts7/index.js';
+import { ts6Backend } from '../../src/parser/ts6/index.js';
+import { ts7Backend, wantsTs7 } from '../../src/parser/ts7/index.js';
+import { selectTypescriptBackend } from '../../src/parser/typescript.js';
 
 describe('wantsTs7', () => {
   it('accepts the string form of EXPERIMENTAL_backend', () => {
@@ -22,20 +24,18 @@ describe('wantsTs7', () => {
   });
 });
 
-describe('selectTs7Backend', () => {
-  it('keeps .gts and .gjs files on the ts6 fallback by default', () => {
-    expect(selectTs7Backend({ filePath: '/p/a.gts' })).not.toBe(ts7Backend);
-    expect(selectTs7Backend({ filePath: '/p/a.gjs' })).not.toBe(ts7Backend);
+describe('selectTypescriptBackend', () => {
+  const ts7 = { projectService: { EXPERIMENTAL_backend: { type: 'tsgo', runExternalCode: true } } };
+
+  it('uses TS 7.1 for every file when the TS 7.1 backend is on', () => {
+    for (const filePath of ['/p/a.gts', '/p/a.gjs', '/p/a.ts', '/p/a.js']) {
+      expect(selectTypescriptBackend({ ...ts7, filePath })).toBe(ts7Backend);
+    }
   });
 
-  it('sends .gts and .gjs files to TS 7.1 with experimentalTs7TemplateTags', () => {
-    const options = { experimentalTs7TemplateTags: true };
-    expect(selectTs7Backend({ ...options, filePath: '/p/a.gts' })).toBe(ts7Backend);
-    expect(selectTs7Backend({ ...options, filePath: '/p/a.gjs' })).toBe(ts7Backend);
-  });
-
-  it('sends .ts and .js files to TS 7.1', () => {
-    expect(selectTs7Backend({ filePath: '/p/a.ts' })).toBe(ts7Backend);
-    expect(selectTs7Backend({ filePath: '/p/a.js' })).toBe(ts7Backend);
+  it('uses TS 6 otherwise', () => {
+    for (const filePath of ['/p/a.gts', '/p/a.ts']) {
+      expect(selectTypescriptBackend({ projectService: true, filePath })).toBe(ts6Backend);
+    }
   });
 });
