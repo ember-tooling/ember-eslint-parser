@@ -1,14 +1,14 @@
 /**
- * Lints the .gts files in this project twice and checks that both runs agree:
+ * Lints this project twice and checks that both runs agree:
  *
- * - on the ts6 fallback, which ember-eslint-parser uses for .gts/.gjs files
- *   by default when typescript-eslint's TS 7.1 backend is on;
- * - on TS 7.1 through the tsconfig's contentMappers (ember-content-mapper),
- *   with the `experimentalTs7TemplateTags` parser option.
+ * - on typescript-eslint's TS 7.1 backend, as eslint.config.mjs sets it up,
+ *   which reads .gts files through the tsconfig's contentMappers
+ *   (ember-content-mapper);
+ * - on TS 6, with `projectService: true`.
  *
  * The messages, their ranges, and the autofix output must be equal.
  * When they are, TS 7.1 maps content-mapped files back to the source ESLint
- * sees, and the fallback in src/parser/ts7/index.js can go.
+ * sees.
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -38,15 +38,16 @@ const backendProbe = {
 };
 
 async function lint({ ts7, fix }) {
+  const parserOptions = ts7 ? {} : { projectService: true };
   const eslint = new ESLint({
     cwd: here,
     fix,
     overrideConfig: [
       {
-        files: ['**/*.gts'],
+        files: ['**/*.{ts,gts}'],
         plugins: { probe: backendProbe },
         rules: { 'probe/backend': 'warn' },
-        languageOptions: { parserOptions: { experimentalTs7TemplateTags: ts7 } },
+        languageOptions: { parserOptions },
       },
     ],
   });
@@ -69,26 +70,26 @@ async function lint({ ts7, fix }) {
   return { backends: [...backends], messages: messages.sort(), outputs };
 }
 
-const fallback = await lint({ ts7: false, fix: false });
+const ts6 = await lint({ ts7: false, fix: false });
 const ts7 = await lint({ ts7: true, fix: false });
-assert.deepEqual(fallback.backends, ['ts6'], 'the default run did not use the ts6 fallback');
-assert.deepEqual(ts7.backends, ['ts7'], 'experimentalTs7TemplateTags did not use TS 7.1');
-assert.ok(fallback.messages.length > 0, 'the fallback run reported nothing');
+assert.deepEqual(ts6.backends, ['ts6'], 'projectService: true did not use TS 6');
+assert.deepEqual(ts7.backends, ['ts7'], 'eslint.config.mjs did not use TS 7.1');
+assert.ok(ts6.messages.length > 0, 'the TS 6 run reported nothing');
 
 const failures = [];
 try {
-  assert.deepEqual(ts7.messages, fallback.messages);
+  assert.deepEqual(ts7.messages, ts6.messages);
 } catch (error) {
   failures.push(`messages differ:\n${error.message}`);
 }
 
-const fallbackFixed = await lint({ ts7: false, fix: true });
+const ts6Fixed = await lint({ ts7: false, fix: true });
 const ts7Fixed = await lint({ ts7: true, fix: true });
-assert.ok(Object.keys(fallbackFixed.outputs).length > 0, 'the fallback run fixed nothing');
-for (const [name, expected] of Object.entries(fallbackFixed.outputs)) {
+assert.ok(Object.keys(ts6Fixed.outputs).length > 0, 'the TS 6 run fixed nothing');
+for (const [name, expected] of Object.entries(ts6Fixed.outputs)) {
   const actual = ts7Fixed.outputs[name];
   if (actual !== expected) {
-    failures.push(`${name}: autofix output differs\n--- ts6 fallback\n${expected}\n--- TS 7.1\n${actual}`);
+    failures.push(`${name}: autofix output differs\n--- TS 6\n${expected}\n--- TS 7.1\n${actual}`);
   }
 }
 
@@ -97,4 +98,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`ok: TS 7.1 and the ts6 fallback agree on ${fallback.messages.length} messages`);
+console.log(`ok: TS 7.1 and TS 6 agree on ${ts6.messages.length} messages`);
