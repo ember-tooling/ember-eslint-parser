@@ -28,13 +28,13 @@ describe('selectTs7Backend', () => {
     expect(selectTs7Backend({ filePath: '/p/a.gjs' })).not.toBe(ts7Backend);
   });
 
-  it('sends .gts and .gjs files to tsgo with experimentalTsgoTemplateTags', () => {
-    const options = { experimentalTsgoTemplateTags: true };
+  it('sends .gts and .gjs files to TS 7.1 with experimentalTs7TemplateTags', () => {
+    const options = { experimentalTs7TemplateTags: true };
     expect(selectTs7Backend({ ...options, filePath: '/p/a.gts' })).toBe(ts7Backend);
     expect(selectTs7Backend({ ...options, filePath: '/p/a.gjs' })).toBe(ts7Backend);
   });
 
-  it('sends .ts and .js files to tsgo', () => {
+  it('sends .ts and .js files to TS 7.1', () => {
     expect(selectTs7Backend({ filePath: '/p/a.ts' })).toBe(ts7Backend);
     expect(selectTs7Backend({ filePath: '/p/a.js' })).toBe(ts7Backend);
   });

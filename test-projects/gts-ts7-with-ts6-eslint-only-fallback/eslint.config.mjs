@@ -9,7 +9,7 @@ export default ts.config(
       parser: emberParser,
       parserOptions: {
         projectService: {
-          // tsgo runs the tsconfig's contentMappers only with runExternalCode.
+          // TS 7.1 runs the tsconfig's contentMappers only with runExternalCode.
           EXPERIMENTAL_backend: { type: 'tsgo', runExternalCode: true },
         },
         tsconfigRootDir: import.meta.dirname,
