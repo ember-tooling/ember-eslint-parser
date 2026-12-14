@@ -1,0 +1,106 @@
+diff --git a/dist/native/mapToOriginalText.d.ts b/dist/native/mapToOriginalText.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..9422b1de0f3f23150757b77ca140a08a17bbb609
+--- /dev/null
++++ b/dist/native/mapToOriginalText.d.ts
+@@ -0,0 +1,11 @@
++import type { SpanMap } from '@typescript/native/ast';
++import type { TSESTree } from '../ts-estree';
++/**
++ * A content mapper's output is what the native backend parses, so the converted
++ * ESTree is positioned in that output. ESLint reports and fixes against the
++ * original text, so every range and loc is moved back through the span map.
++ *
++ * Tokens and comments with no counterpart in the original text, such as
++ * directives the mapper adds, are dropped.
++ */
++export declare function mapToOriginalText(estree: TSESTree.Program, spanMap: SpanMap, originalText: string): void;
+diff --git a/dist/native/mapToOriginalText.js b/dist/native/mapToOriginalText.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..044704caa21f2bbbe8b8eff5fd950f1339a8d7be
+--- /dev/null
++++ b/dist/native/mapToOriginalText.js
+@@ -0,0 +1,55 @@
++"use strict";
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.mapToOriginalText = mapToOriginalText;
++const simple_traverse_1 = require("../simple-traverse");
++const nativeModules_1 = require("./nativeModules");
++function getPosition(lineStarts, pos) {
++    let low = 0;
++    let high = lineStarts.length - 1;
++    while (low < high) {
++        const mid = (low + high + 1) >> 1;
++        if (lineStarts[mid] <= pos) {
++            low = mid;
++        }
++        else {
++            high = mid - 1;
++        }
++    }
++    return { column: pos - lineStarts[low], line: low + 1 };
++}
++/**
++ * A content mapper's output is what the native backend parses, so the converted
++ * ESTree is positioned in that output. ESLint reports and fixes against the
++ * original text, so every range and loc is moved back through the span map.
++ *
++ * Tokens and comments with no counterpart in the original text, such as
++ * directives the mapper adds, are dropped.
++ */
++function mapToOriginalText(estree, spanMap, originalText) {
++    const { computeLineStarts, SpanMap: SpanMapClass } = (0, nativeModules_1.getNativeModules)().ast;
++    const lineStarts = computeLineStarts(originalText);
++    function map(item) {
++        if (!item.range) {
++            return false;
++        }
++        const { range, fidelity } = spanMap.virtualToOriginalSpan({
++            end: item.range[1],
++            pos: item.range[0],
++        });
++        item.range = [range.pos, range.end];
++        if (item.loc) {
++            item.loc = {
++                end: getPosition(lineStarts, range.end),
++                start: getPosition(lineStarts, range.pos),
++            };
++        }
++        return !SpanMapClass.isNone(fidelity);
++    }
++    (0, simple_traverse_1.simpleTraverse)(estree, { enter: map });
++    if (estree.tokens) {
++        estree.tokens = estree.tokens.filter(map);
++    }
++    if (estree.comments) {
++        estree.comments = estree.comments.filter(map);
++    }
++}
+diff --git a/dist/native/parseAndGenerateNativeServices.js b/dist/native/parseAndGenerateNativeServices.js
+index 45d964da4ae88d18b54c3c2ad8e8cb6ca09c2190..877e90396e8adbcae7c8d4d220e76748e16b6b66 100644
+--- a/dist/native/parseAndGenerateNativeServices.js
++++ b/dist/native/parseAndGenerateNativeServices.js
+@@ -6,6 +6,7 @@ const convert_1 = require("../convert");
+ const createParserServices_1 = require("../createParserServices");
+ const semantic_or_syntactic_errors_1 = require("../semantic-or-syntactic-errors");
+ const createNativeProjectService_1 = require("./createNativeProjectService");
++const mapToOriginalText_1 = require("./mapToOriginalText");
+ const nativeCheckerAdapter_1 = require("./nativeCheckerAdapter");
+ const nativeModules_1 = require("./nativeModules");
+ const nativeNodeAdapter_1 = require("./nativeNodeAdapter");
+@@ -137,6 +138,10 @@ function parseAndGenerateNativeServices(parseSettings) {
+     const { prefetch, prefetchedSourceFiles, program } = currentAdapters;
+     const sourceFile = nodeAdapter.wrapNode(context.sourceFile);
+     const { astMaps, estree } = (0, ast_converter_1.astConverter)(sourceFile, parseSettings, parseSettings.preserveNodeMaps ?? true);
++    const { spanMap } = context.sourceFile;
++    if (spanMap) {
++        (0, mapToOriginalText_1.mapToOriginalText)(estree, spanMap, parseSettings.codeFullText);
++    }
+     nodeAdapter.releaseChildren(context.sourceFile);
+     if (!prefetchedSourceFiles.has(context.sourceFile)) {
+         prefetchedSourceFiles.add(context.sourceFile);
+@@ -159,4 +164,3 @@ function parseAndGenerateNativeServices(parseSettings) {
+         services: (0, createParserServices_1.createParserServices)(astMaps, program),
+     };
+ }
+-//# sourceMappingURL=parseAndGenerateNativeServices.js.map
