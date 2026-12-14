@@ -40,6 +40,10 @@ export const ts7Backend = {
  * file's `spanMap`. Until that mapping exists, .gts/.gjs files stay on the
  * classic project service; .ts/.js files that import them still get their
  * types from tsgo.
+ *
+ * `experimentalTsgoTemplateTags: true` sends .gts/.gjs files to tsgo anyway.
+ * test-projects/gts-ts7-content-mapper compares both paths, so it shows when
+ * the fallback can go.
  */
 const ts6ForTemplateTags = {
   name: 'ts6 (template-tag fallback)',
@@ -53,6 +57,12 @@ const ts6ForTemplateTags = {
   },
 };
 
-export function selectTs7Backend(filePath) {
-  return isTemplateTagFile(filePath) ? ts6ForTemplateTags : ts7Backend;
+/**
+ * @param {object} options the parser options ESLint passed in
+ */
+export function selectTs7Backend(options) {
+  if (isTemplateTagFile(options.filePath) && !options.experimentalTsgoTemplateTags) {
+    return ts6ForTemplateTags;
+  }
+  return ts7Backend;
 }
