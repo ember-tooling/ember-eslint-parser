@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module';
+
 /**
  * TypeScript 7.1: typescript-eslint's experimental TS 7.1 project service
  * (typescript-eslint/typescript-eslint#12803), opted into with
@@ -36,11 +38,24 @@ export function assertContentMappersRun(options) {
   throw error;
 }
 
+const require = createRequire(import.meta.url);
+
+let nativeAst;
+
 /**
- * `SpanMapFeature.Hover` in `@typescript/native/ast`, which typescript-eslint does not re-export.
- * The mapper lets TS answer type queries where a segment has it.
+ * typescript-eslint does not re-export `@typescript/native/ast`,
+ * and only typescript-estree is sure to resolve it, as its peer.
  */
-const HOVER = 1;
+function loadNativeAst() {
+  if (!nativeAst) {
+    const parserRequire = createRequire(require.resolve('@typescript-eslint/parser'));
+    const estreeRequire = createRequire(
+      parserRequire.resolve('@typescript-eslint/typescript-estree')
+    );
+    nativeAst = estreeRequire('@typescript/native/ast');
+  }
+  return nativeAst;
+}
 
 function isContentMapped(filePath) {
   return filePath.endsWith('.gts') || filePath.endsWith('.gjs');
@@ -69,6 +84,7 @@ function walk(visitorKeys, node, visit) {
  * Nodes typescript-estree gives no TS node, such as `TSTypeAnnotation`, get none here either.
  */
 function linkTsNodes(ast, visitorKeys, typed, spanMap) {
+  const { SpanMap, SpanMapFeature } = loadNativeAst();
   const { esTreeNodeToTSNodeMap, tsNodeToESTreeNodeMap } = typed.services;
   /**
    * Two nodes can have the same type and range, such as `local` and `exported` in `export { a }`.
@@ -100,11 +116,12 @@ function linkTsNodes(ast, visitorKeys, typed, spanMap) {
 
   walk(visitorKeys, ast, (node) => {
     if (node === ast) return;
+    /** The mapper lets TS answer type queries where a segment has the Hover feature. */
     for (const { range, fidelity } of spanMap.originalToVirtualSpans(
       { pos: node.range[0], end: node.range[1] },
-      HOVER
+      SpanMapFeature.Hover
     )) {
-      if (spanMap.constructor.isNone(fidelity)) continue;
+      if (SpanMap.isNone(fidelity)) continue;
       const match = take(`${node.type}:${range.pos}:${range.end}`);
       const tsNode = match && esTreeNodeToTSNodeMap.get(match);
       if (!tsNode) continue;
