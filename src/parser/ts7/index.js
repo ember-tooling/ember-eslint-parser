@@ -108,7 +108,7 @@ export const ts7Backend = {
     });
     const typed = parser.parseForESLint(placeholderJS, options);
     const { spanMap } = typed.services.esTreeNodeToTSNodeMap.get(typed.ast);
-    if (!spanMap?.segments.length) {
+    if (!spanMap?.segments.length && syntaxOnly.ast.body.length > 0) {
       const error = new Error(
         `ember-eslint-parser: TS 7.1's content mapper turned ${options.filePath} into text ` +
           'with no mappings back to the file, so its nodes have no type information. ' +
