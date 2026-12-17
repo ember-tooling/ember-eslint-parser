@@ -1,8 +1,10 @@
 /**
  * TS 7.1 is installed next to TS 6, as `@typescript/native`, with
  * ember-content-mapper in the tsconfig for TS 7.1's own type checking.
- * typescript-eslint is not told to use its TS 7.1 backend, so linting runs on
- * TS 6 and checks the exact results.
+ * typescript-eslint is not told to use its TS 7.1 backend, so linting runs on TS 6.
+ *
+ * The .snapshot.txt file next to each file has its lint result.
+ * UPDATE_SNAPSHOTS=true writes those files.
  *
  * - src/floating-promise.ts: its only error needs the type of a function
  *   imported from a .gts file.
@@ -12,6 +14,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { ESLint } from 'eslint';
+import { checkSnapshots } from '../../scripts/lint-snapshot.mjs';
 
 const here = import.meta.dirname;
 const require = createRequire(import.meta.url);
@@ -41,17 +44,18 @@ const nativeVersion = estreeRequire('@typescript/native/package.json').version;
 assert.match(classicVersion, /^6\./, `typescript-estree resolved typescript@${classicVersion}`);
 assert.match(nativeVersion, /^7\./, `typescript-estree resolved @typescript/native@${nativeVersion}`);
 
+const update = process.env.UPDATE_SNAPSHOTS === 'true';
 const linted = await new ESLint({ cwd: here }).lintFiles(['src']);
-assert.deepEqual(describe(linted), [
-  'src/component.gts:4:3 @typescript-eslint/no-floating-promises',
-  'src/floating-promise.ts:4:3 @typescript-eslint/no-floating-promises',
-]);
+const fixed = await new ESLint({ cwd: here, fix: true }).lintFiles(['src-fixable']);
+const failures = checkSnapshots(linted, { cwd: here, paths: ['src'], update }).concat(
+  checkSnapshots(fixed, { cwd: here, paths: ['src-fixable'], update })
+);
+assert.deepEqual(failures, [], failures.join('\n\n'));
 
 const relinter = new ESLint({ cwd: here });
-for (const result of await new ESLint({ cwd: here, fix: true }).lintFiles(['src-fixable'])) {
+for (const result of fixed) {
   const name = relative(result.filePath);
   assert.ok(result.output, `${name}: expected a fix`);
-  assert.match(result.output, /\{\s*return 1;?\s*\}/, `${name}: unexpected fix output:\n${result.output}`);
   const relinted = await relinter.lintText(result.output, { filePath: result.filePath });
   assert.deepEqual(describe(relinted), [], `${name}: fixed output:\n${result.output}`);
 }

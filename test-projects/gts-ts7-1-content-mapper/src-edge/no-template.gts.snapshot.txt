@@ -1,0 +1,4 @@
+1:8 error @typescript-eslint/require-await
+  Async function 'later' has no 'await' expression.
+6:3 error @typescript-eslint/no-floating-promises
+  Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.

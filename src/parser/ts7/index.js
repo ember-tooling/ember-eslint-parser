@@ -98,8 +98,7 @@ export const ts7Backend = {
    * @returns {object} the `parseForESLint` result for `placeholderJS`
    */
   parse(placeholderJS, options, parser) {
-    const typed = parser.parseForESLint(placeholderJS, options);
-    if (!isContentMapped(options.filePath)) return typed;
+    if (!isContentMapped(options.filePath)) return parser.parseForESLint(placeholderJS, options);
 
     const syntaxOnly = parser.parseForESLint(placeholderJS, {
       ...options,
@@ -107,6 +106,7 @@ export const ts7Backend = {
       projectService: undefined,
       programs: undefined,
     });
+    const typed = parser.parseForESLint(placeholderJS, options);
     const { spanMap } = typed.services.esTreeNodeToTSNodeMap.get(typed.ast);
     if (!spanMap?.segments.length) {
       const error = new Error(

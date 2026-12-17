@@ -1,0 +1,2 @@
+1:51 error @typescript-eslint/require-await
+  Async arrow function 'fetchOne' has no 'await' expression.
