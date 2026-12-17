@@ -53,11 +53,15 @@ function linkTsNodes(ast, visitorKeys, typed, spanMap) {
     if (!byTypeAndRange.has(key)) byTypeAndRange.set(key, node);
   });
 
-  const link = (node, tsNode) => {
+  /**
+   * Several nodes can share one TS node, such as a method and its function expression.
+   * typescript-estree maps that TS node back to one of them, so only `match`'s twin takes its place.
+   */
+  const link = (node, tsNode, match) => {
     esTreeNodeToTSNodeMap.set(node, tsNode);
-    tsNodeToESTreeNodeMap.set(tsNode, node);
+    if (tsNodeToESTreeNodeMap.get(tsNode) === match) tsNodeToESTreeNodeMap.set(tsNode, node);
   };
-  link(ast, esTreeNodeToTSNodeMap.get(typed.ast));
+  link(ast, esTreeNodeToTSNodeMap.get(typed.ast), typed.ast);
 
   walk(visitorKeys, ast, (node) => {
     if (node === ast) return;
@@ -69,7 +73,7 @@ function linkTsNodes(ast, visitorKeys, typed, spanMap) {
       const match = byTypeAndRange.get(`${node.type}:${range.pos}:${range.end}`);
       const tsNode = match && esTreeNodeToTSNodeMap.get(match);
       if (!tsNode) continue;
-      link(node, tsNode);
+      link(node, tsNode, match);
       return;
     }
   });
