@@ -12,10 +12,5 @@
     "types": ["ember-source/types", "@glint/ember-tsc/types"]
   },
   "include": ["src", "src-fixable", "src-stubbed", "src-edge"],
-  "contentMappers": [
-    {
-      "package": "ember-content-mapper",
-      "extensions": [".gts", ".gjs"]
-    }
-  ]
+  "contentMappers": [{ "package": "ember-content-mapper" }]
 }
