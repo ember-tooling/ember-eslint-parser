@@ -47,11 +47,23 @@ function walk(visitorKeys, node, visit) {
  */
 function linkTsNodes(ast, visitorKeys, typed, spanMap) {
   const { esTreeNodeToTSNodeMap, tsNodeToESTreeNodeMap } = typed.services;
+  /**
+   * Two nodes can have the same type and range, such as `local` and `exported` in `export { a }`.
+   * Those are kept in walk order, and both walks have the same order,
+   * so each node of `ast` takes the `typed` node at its own place.
+   */
   const byTypeAndRange = new Map();
   walk(typed.visitorKeys, typed.ast, (node) => {
     const key = `${node.type}:${node.range[0]}:${node.range[1]}`;
-    if (!byTypeAndRange.has(key)) byTypeAndRange.set(key, node);
+    const first = byTypeAndRange.get(key);
+    if (first === undefined) byTypeAndRange.set(key, node);
+    else if (Array.isArray(first)) first.push(node);
+    else byTypeAndRange.set(key, [first, node]);
   });
+  const take = (key) => {
+    const found = byTypeAndRange.get(key);
+    return Array.isArray(found) ? found.shift() : found;
+  };
 
   /**
    * Several nodes can share one TS node, such as a method and its function expression.
@@ -70,7 +82,7 @@ function linkTsNodes(ast, visitorKeys, typed, spanMap) {
       HOVER
     )) {
       if (spanMap.constructor.isNone(fidelity)) continue;
-      const match = byTypeAndRange.get(`${node.type}:${range.pos}:${range.end}`);
+      const match = take(`${node.type}:${range.pos}:${range.end}`);
       const tsNode = match && esTreeNodeToTSNodeMap.get(match);
       if (!tsNode) continue;
       link(node, tsNode, match);
