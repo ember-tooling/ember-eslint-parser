@@ -1,0 +1,3 @@
+# Installed on its own by scripts/bench-compare.mjs.
+pnpm-lock.yaml
+.bench-project/

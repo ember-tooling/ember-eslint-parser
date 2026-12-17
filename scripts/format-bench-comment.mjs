@@ -22,7 +22,7 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { formatTime, deltaEmoji, parsePairs, readBenchJSON } from './bench-utils.mjs';
+import { formatTime, deltaEmoji, parsePairs, parseSingles, readBenchJSON } from './bench-utils.mjs';
 
 const marker = '<!-- bench-compare -->';
 
@@ -68,7 +68,9 @@ function renderSection({ title, outputFile, jsonFile }) {
   let summarySection = '';
   if (jsonFile) {
     try {
-      const rows = parsePairs(readBenchJSON(jsonFile));
+      const json = readBenchJSON(jsonFile);
+      const rows = parsePairs(json);
+      const singles = rows.length > 0 ? [] : parseSingles(json);
 
       if (rows.length > 0) {
         const tableRows = rows.map(({ name, control, experiment, delta }) => {
@@ -84,6 +86,16 @@ function renderSection({ title, outputFile, jsonFile }) {
           ...tableRows,
           '',
           '> 🟢 faster · 🔴 slower · 🟠 slightly slower · ⚪ within 2%',
+          '',
+        ].join('\n');
+      } else if (singles.length > 0) {
+        summarySection = [
+          '',
+          '| Benchmark | Experiment (p50) |',
+          '|---|---:|',
+          ...singles.map(({ name, experiment }) => `| ${name} | ${formatTime(experiment)} |`),
+          '',
+          '> The base branch cannot run this benchmark, so there is no control.',
           '',
         ].join('\n');
       }

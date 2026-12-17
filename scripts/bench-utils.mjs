@@ -50,6 +50,22 @@ export function parsePairs(json) {
 }
 
 /**
+ * Parse benchmark JSON results of a run that had no control parser.
+ */
+export function parseSingles(json) {
+  const rows = [];
+
+  for (const trial of json.benchmarks || []) {
+    for (const r of trial.runs || []) {
+      if (!r.stats || /\((control|experiment)\)$/.test(r.name)) continue;
+      rows.push({ name: r.name, experiment: r.stats.p50 ?? r.stats.avg });
+    }
+  }
+
+  return rows;
+}
+
+/**
  * Read and parse the benchmark JSON results file.
  */
 export function readBenchJSON(path) {

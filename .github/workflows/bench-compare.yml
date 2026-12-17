@@ -35,13 +35,21 @@ jobs:
           set -o pipefail
           pnpm bench:compare | sed 's/\x1b\[[0-9;]*m//g' > "$RUNNER_TEMP/bench-output.txt"
 
-      - name: Run benchmark comparison (project mode)
+      - name: Run benchmark comparison (project mode, TS 6)
         if: always() && steps.checkout.outcome == 'success'
         env:
           BENCH_JSON_OUTPUT: ${{ runner.temp }}/project-bench-results.json
         run: |
           set -o pipefail
           pnpm bench:project:compare | sed 's/\x1b\[[0-9;]*m//g' > "$RUNNER_TEMP/project-bench-output.txt"
+
+      - name: Run benchmark comparison (project mode, TS 7.1)
+        if: always() && steps.checkout.outcome == 'success'
+        env:
+          BENCH_JSON_OUTPUT: ${{ runner.temp }}/project-ts7-bench-results.json
+        run: |
+          set -o pipefail
+          pnpm bench:project:ts7:compare | sed 's/\x1b\[[0-9;]*m//g' > "$RUNNER_TEMP/project-ts7-bench-output.txt"
 
       - name: Format PR comment
         if: always() && steps.checkout.outcome == 'success'
@@ -50,7 +58,8 @@ jobs:
         run: |
           node scripts/format-bench-comment.mjs \
             --section "Parse" "$RUNNER_TEMP/bench-output.txt" "$RUNNER_TEMP/bench-results.json" \
-            --section "Project mode (type-aware)" "$RUNNER_TEMP/project-bench-output.txt" "$RUNNER_TEMP/project-bench-results.json" \
+            --section "Project mode (type-aware, TS 6)" "$RUNNER_TEMP/project-bench-output.txt" "$RUNNER_TEMP/project-bench-results.json" \
+            --section "Project mode (type-aware, TS 7.1)" "$RUNNER_TEMP/project-ts7-bench-output.txt" "$RUNNER_TEMP/project-ts7-bench-results.json" \
             > "$RUNNER_TEMP/bench-comment.md"
 
       - name: Write job summary
