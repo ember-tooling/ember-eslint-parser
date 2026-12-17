@@ -7,10 +7,33 @@
  * TS 7.1 runs in its own process and reads .gts/.gjs through the tsconfig's
  * `contentMappers` (ember-content-mapper). None of the ts6 `ts.sys` shims reach
  * it, and it rejects `extraFileExtensions`.
+ *
+ * It runs the content mappers only with `runExternalCode: true`, which the object form has.
+ * So the string form can lint .ts files, but not .gts/.gjs files: see `assertContentMappersRun`.
  */
 export function wantsTs7(options) {
   const backend = options.projectService?.EXPERIMENTAL_backend;
   return (typeof backend === 'string' ? backend : backend?.type) === 'tsgo';
+}
+
+/**
+ * Without its content mappers, TS 7.1 has no project for a .gts/.gjs file.
+ * typescript-eslint then fails with "no project found for opened file", which does not name the cause.
+ *
+ * @param {object} options parser options for which `wantsTs7` is true, with `filePath` set
+ */
+export function assertContentMappersRun(options) {
+  if (!isContentMapped(options.filePath)) return;
+  if (options.projectService.EXPERIMENTAL_backend.runExternalCode === true) return;
+
+  const error = new Error(
+    `ember-eslint-parser: TS 7.1 reads ${options.filePath} through the tsconfig's contentMappers, ` +
+      'and it runs them only with runExternalCode. ' +
+      "Set parserOptions.projectService to { EXPERIMENTAL_backend: { type: 'tsgo', runExternalCode: true } }."
+  );
+  error.lineNumber = 1;
+  error.column = 1;
+  throw error;
 }
 
 /**
