@@ -30,7 +30,9 @@
     "lint:js": "eslint . --max-warnings=0",
     "lint:js:fix": "eslint . --fix --max-warnings=0",
     "lint:package": "publint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:snapshot": "pnpm --filter './test-projects/**' test:snapshot",
+    "test:snapshot:update": "UPDATE_SNAPSHOTS=true pnpm test:snapshot"
   },
   "dependencies": {
     "@glimmer/syntax": ">= 0.95.0",

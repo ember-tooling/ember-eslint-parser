@@ -9,7 +9,8 @@
     "test:check:babel-8-template-scope": "eslint src/valid.gjs | grep -q \"21:7   error  'notDefinedEither' is not defined\"",
     "test:check:babel-8-decorator-js": "eslint src/helpers.js --max-warnings=0",
     "test:check:only-one-error": "eslint --format compact .  | egrep '^[0-9]+ problem[s]*' | wc -l | grep -q 1",
-    "test:fix": "eslint --fix --format compact . | egrep '^[0-9]+ problem[s]*' | wc -l | grep -q 1"
+    "test:fix": "eslint --fix --format compact . | egrep '^[0-9]+ problem[s]*' | wc -l | grep -q 1",
+    "test:snapshot": "node ../../scripts/lint-snapshot.mjs ."
   },
   "devDependencies": {
     "@babel/core": "^8.0.1",

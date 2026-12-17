@@ -9,7 +9,8 @@
     "test:check:project-service": "PROJECT_SERVICE=true eslint . --max-warnings=0",
     "test:check:project-service:alternate": "PROJECT_SERVICE=true DEFAULT_PROJECT=tsconfig.nojs.json eslint . --max-warnings=0",
     "test:check:project": "PROJECT=tsconfig.json TSCONFIG_ROOT_DIR=$(pwd) eslint . --max-warnings=0",
-    "test:check:project:alternate": "PROJECT=tsconfig.nojs.json eslint . --max-warnings=0"
+    "test:check:project:alternate": "PROJECT=tsconfig.nojs.json eslint . --max-warnings=0",
+    "test:snapshot": "node ../../scripts/lint-snapshot.mjs --name default . && CHECK_LINT_ERRORS=true node ../../scripts/lint-snapshot.mjs --name lint-errors ."
   },
   "devDependencies": {
     "@babel/core": "^7.26.0",

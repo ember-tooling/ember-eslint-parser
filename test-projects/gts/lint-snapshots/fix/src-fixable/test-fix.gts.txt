@@ -1,0 +1,5 @@
+no errors or warnings
+
+--- fixed source ---
+const Bar = () => {return <template></template>};
+export default Bar

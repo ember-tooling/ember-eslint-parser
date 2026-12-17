@@ -1,0 +1,5 @@
+26:16 error (no rule)
+  Parsing error: × Expected ',', got '<eof>'
+      ╭────
+   26 │ console.log(')
+      ╰────
