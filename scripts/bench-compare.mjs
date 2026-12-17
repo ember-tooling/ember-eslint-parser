@@ -8,16 +8,21 @@
  * same process — giving mitata a fair, head-to-head comparison with built-in
  * summary tables and boxplots.
  *
+ * With `--env <dir>`, both parsers are installed in a copy of that folder's package.json,
+ * so both run on the TypeScript and typescript-eslint versions that the folder pins.
+ *
  * Usage:
- *   node scripts/bench-compare.mjs [--base <branch>] [--bench <script>]
+ *   node scripts/bench-compare.mjs [--base <branch>] [--bench <script>] [--env <dir>] [--backend <name>]
  *
  * Options:
  *   --base <branch>   Branch to compare against (default: main)
  *   --bench <script>  Bench script to run (default: tests/parser.bench.mjs)
+ *   --env <dir>       Folder with the package.json to install both parsers in, such as bench/type-aware
+ *   --backend <name>  Passed to the bench script: ts6 (default) or ts7
  */
 
 import { execSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -30,6 +35,10 @@ const baseIdx = args.indexOf('--base');
 const BASE_BRANCH = baseIdx !== -1 ? args[baseIdx + 1] : 'main';
 const benchIdx = args.indexOf('--bench');
 const BENCH_SCRIPT = benchIdx !== -1 ? args[benchIdx + 1] : 'tests/parser.bench.mjs';
+const envIdx = args.indexOf('--env');
+const ENV = envIdx !== -1 ? args[envIdx + 1] : null;
+const backendIdx = args.indexOf('--backend');
+const BACKEND = backendIdx !== -1 ? args[backendIdx + 1] : null;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -91,10 +100,29 @@ try {
 
   // ── 2. Install dependencies in control dir ───────────────────────────────
   console.error(`\n📦  Installing dependencies for control (${BASE_BRANCH})…\n`);
-  run('pnpm install --frozen-lockfile', {
-    cwd: CONTROL_DIR,
-    stdio: ['inherit', 'pipe', 'inherit'],
-  });
+  const envArgs = [];
+  if (ENV) {
+    const experimentEnv = join(ROOT, ENV);
+    const controlEnv = join(CONTROL_DIR, ENV);
+    mkdirSync(controlEnv, { recursive: true });
+    /** The base branch gets the same package.json, so both parsers have the same dependencies. */
+    copyFileSync(join(experimentEnv, 'package.json'), join(controlEnv, 'package.json'));
+    for (const cwd of [experimentEnv, controlEnv]) {
+      /** pnpm copies the parser into node_modules, so an old install has old parser code. */
+      rmSync(join(cwd, 'node_modules'), { recursive: true, force: true });
+      run('pnpm install --ignore-workspace --no-frozen-lockfile', {
+        cwd,
+        stdio: ['inherit', 'pipe', 'inherit'],
+      });
+    }
+    envArgs.push('--env', experimentEnv, '--control-env', controlEnv);
+  } else {
+    run('pnpm install --frozen-lockfile', {
+      cwd: CONTROL_DIR,
+      stdio: ['inherit', 'pipe', 'inherit'],
+    });
+  }
+  if (BACKEND) envArgs.push('--backend', BACKEND);
 
   // ── 3. Run mitata bench with --control-dir ───────────────────────────────
   console.error(`\n🏎️  Running benchmarks (experiment vs control)…\n`);
@@ -106,16 +134,19 @@ try {
     benchScript,
     '--control-dir',
     CONTROL_DIR,
+    ...envArgs,
   ];
 
   // CPU pinning on Linux to reduce cross-core migration variance
   const IS_LINUX = process.platform === 'linux';
   const HAS_TASKSET = IS_LINUX && spawnSync('which', ['taskset'], { stdio: 'pipe' }).status === 0;
+  /** TS 7.1 runs in its own process and uses many threads, so one core does not show its speed. */
+  const PIN_CPU = HAS_TASKSET && BACKEND !== 'ts7';
 
   let cmd = 'node';
   let fullArgs = benchArgs;
 
-  if (HAS_TASKSET) {
+  if (PIN_CPU) {
     cmd = 'taskset';
     fullArgs = ['-c', '0', 'node', ...benchArgs];
     console.error('📌  CPU pinning enabled (taskset -c 0)\n');
