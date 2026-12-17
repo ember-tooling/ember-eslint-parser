@@ -51,7 +51,7 @@ async function lint({ ts7, fix }) {
       },
     ],
   });
-  const results = await eslint.lintFiles(['src', 'src-fixable']);
+  const results = await eslint.lintFiles(['src', 'src-fixable', 'src-edge']);
   const backends = new Set();
   const messages = [];
   const outputs = {};
@@ -91,6 +91,24 @@ for (const [name, expected] of Object.entries(ts6Fixed.outputs)) {
   if (actual !== expected) {
     failures.push(`${name}: autofix output differs\n--- TS 6\n${expected}\n--- TS 7.1\n${actual}`);
   }
+}
+
+// When a .d.gts.ts file sits next to a .gts file,
+// ember-content-mapper gives TS 7.1 that file's text in place of the .gts file.
+// So nothing in the .gts file maps to it.
+// The parser must say so, not hand rules nodes without TS nodes.
+const [stubbed] = await new ESLint({ cwd: here }).lintFiles(['src-stubbed/stubbed.gts']);
+const stubbedMessages = stubbed.messages.map((m) => m.message);
+if (
+  !(
+    stubbed.messages.length === 1 &&
+    stubbed.messages[0].fatal &&
+    /no mappings back to the file/.test(stubbedMessages[0])
+  )
+) {
+  failures.push(
+    `src-stubbed/stubbed.gts: expected one parse error about the mapping, got:\n${stubbedMessages.join('\n')}`
+  );
 }
 
 if (failures.length > 0) {

@@ -16,10 +16,5 @@
     "eslint": "^9.17.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0"
-  },
-  "pnpm": {
-    "patchedDependencies": {
-      "@typescript-eslint/typescript-estree@8.76.0": "patches/@typescript-eslint__typescript-estree@8.76.0.patch"
-    }
   }
 }
