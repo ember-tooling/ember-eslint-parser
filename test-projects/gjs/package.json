@@ -7,7 +7,7 @@
     "test:check:only-one-error": "eslint --format compact .  | egrep '^[0-9]+ problem[s]*' | wc -l | grep -q 1",
     "test:check:require-atomic-updates": "eslint src/require-atomic-updates.gjs --max-warnings=0",
     "test:fix": "eslint --fix --format compact . | egrep '^[0-9]+ problem[s]*' | wc -l | grep -q 1",
-    "test:snapshot": "node ../../scripts/lint-snapshot.mjs --name check . && node ../../scripts/lint-snapshot.mjs --name fix --fix ."
+    "test:snapshot": "node ../../scripts/lint-snapshot.mjs src"
   },
   "devDependencies": {
     "@typescript-eslint/eslint-plugin": "^8.46.4",

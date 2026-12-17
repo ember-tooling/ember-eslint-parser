@@ -6,7 +6,7 @@
     "test:check:type-aware-error": "eslint src --max-warnings=0 | grep -q '5:49  error  '",
     "test:check:use-before-define": "eslint src/use-before-define.gts --max-warnings=0",
     "test:fix": "eslint ./src-fixable --fix --max-warnings=0",
-    "test:snapshot": "node ../../scripts/lint-snapshot.mjs --name check src && node ../../scripts/lint-snapshot.mjs --name fix --fix src-fixable",
+    "test:snapshot": "node ../../scripts/lint-snapshot.mjs src && node ../../scripts/lint-snapshot.mjs --fix src-fixable",
     "types": "tsc --noEmit"
   },
   "devDependencies": {

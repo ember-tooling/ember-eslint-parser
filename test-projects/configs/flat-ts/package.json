@@ -6,7 +6,7 @@
     "notes": "This isn't just 'eslint .' because we aren't in a type=module package",
     "test:check": "pnpm eslint:with-config .",
     "test:fix": "pnpm eslint:with-config . --fix",
-    "test:snapshot": "ESLINT_USE_FLAT_CONFIG=true node ../../../scripts/lint-snapshot.mjs .",
+    "test:snapshot": "ESLINT_USE_FLAT_CONFIG=true node ../../../scripts/lint-snapshot.mjs src",
     "eslint:with-config": "ESLINT_USE_FLAT_CONFIG=true eslint --config ./eslint.config.mjs --max-warnings=0",
     "eslint:debug-file": "pnpm eslint:with-config --print-config"
   },

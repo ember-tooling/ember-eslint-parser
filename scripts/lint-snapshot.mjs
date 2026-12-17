@@ -1,5 +1,7 @@
 /**
- * Lints a test project and keeps one text file for each linted file, under `lint-snapshots/`.
+ * Lints a test project and keeps one text file next to each linted file:
+ *
+ *   src/menu.gts → src/menu.gts.snapshot.txt
  *
  * The text file has the messages ESLint gave for the file, or "no errors or warnings".
  * With `--fix`, it also has the fixed source.
@@ -10,7 +12,7 @@
  *
  * - without `UPDATE_SNAPSHOTS=true`, it fails when a text file differs from the lint result
  * - with `UPDATE_SNAPSHOTS=true`, it writes the text files
- * - `--name` keeps the text files of one run apart from the other runs of the project
+ * - `--name` is for a second run on the same files, and gives `src/menu.gts.<name>.snapshot.txt`
  */
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -18,7 +20,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
-const SNAPSHOT_FOLDER = 'lint-snapshots';
+const SUFFIX = '.snapshot.txt';
 const CLEAN = 'no errors or warnings';
 const FIXED_HEADING = '--- fixed source ---';
 
@@ -50,36 +52,66 @@ export function formatResult(result, cwd) {
   return lines.join('\n').replaceAll(cwd, '<project>') + '\n';
 }
 
-function existingSnapshots(folder) {
-  if (!fs.existsSync(folder)) return [];
+/**
+ * Dirent#isDirectory is false for a link, so this does not follow the links in node_modules back into the repo.
+ */
+function snapshotsIn(folder, found) {
+  for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+    const full = path.join(folder, entry.name);
 
-  return fs
-    .readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => path.join(entry.parentPath, entry.name));
+    if (entry.isDirectory()) {
+      if (entry.name !== 'node_modules') snapshotsIn(full, found);
+    } else if (entry.isFile() && entry.name.endsWith(SUFFIX)) {
+      found.push(full);
+    }
+  }
+}
+
+/**
+ * The text files that this run owns in the linted folders.
+ *
+ * A run with a name owns `<file>.<name>.snapshot.txt`.
+ * A run with no name owns `<file>.snapshot.txt`, and leaves the files of the runs that have a name.
+ */
+function existingSnapshots(cwd, paths, name) {
+  const all = [];
+
+  for (const linted of paths) {
+    const folder = path.resolve(cwd, linted);
+    if (fs.statSync(folder, { throwIfNoEntry: false })?.isDirectory()) snapshotsIn(folder, all);
+  }
+
+  return all.filter((snapshot) => {
+    const source = snapshot.slice(0, -SUFFIX.length);
+    if (name) return source.endsWith(`.${name}`);
+
+    const ofNamedRun =
+      !fs.existsSync(source) && fs.existsSync(source.slice(0, source.lastIndexOf('.')));
+    return !ofNamedRun;
+  });
 }
 
 /**
  * @param {object[]} results what `ESLint#lintFiles` returns
  * @param {object} options
  * @param {string} options.cwd the test project
- * @param {string} [options.name] a folder under `lint-snapshots/` for this run
+ * @param {string[]} [options.paths] the linted folders, where a text file with no linted file is wrong
+ * @param {string} [options.name] the name of a second run on the same files
  * @param {boolean} [options.update] write the text files, and delete the ones no linted file has
  * @returns {string[]} one entry for each text file that is wrong; empty after an update
  */
-export function checkSnapshots(results, { cwd, name = '', update = false }) {
-  const folder = path.join(cwd, SNAPSHOT_FOLDER, name);
+export function checkSnapshots(results, { cwd, paths = ['.'], name = '', update = false }) {
+  const suffix = name ? `.${name}${SUFFIX}` : SUFFIX;
   const failures = [];
   const expected = new Set();
 
   for (const result of results) {
     const relative = path.relative(cwd, result.filePath);
-    const snapshot = path.join(folder, `${relative}.txt`);
+    const snapshot = `${result.filePath}${suffix}`;
     const actual = formatResult(result, cwd);
     expected.add(snapshot);
 
     if (update) {
-      fs.mkdirSync(path.dirname(snapshot), { recursive: true });
       fs.writeFileSync(snapshot, actual);
       continue;
     }
@@ -95,7 +127,7 @@ export function checkSnapshots(results, { cwd, name = '', update = false }) {
     }
   }
 
-  for (const snapshot of existingSnapshots(folder)) {
+  for (const snapshot of existingSnapshots(cwd, paths, name)) {
     if (expected.has(snapshot)) continue;
 
     if (update) {
@@ -127,7 +159,7 @@ async function main(args) {
   const results = await new ESLint({ cwd, fix }).lintFiles(paths);
 
   const update = process.env.UPDATE_SNAPSHOTS === 'true';
-  const failures = checkSnapshots(results, { cwd, name, update });
+  const failures = checkSnapshots(results, { cwd, paths, name, update });
 
   if (failures.length > 0) {
     console.error(failures.join('\n\n'));
