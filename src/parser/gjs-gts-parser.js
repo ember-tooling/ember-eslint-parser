@@ -81,7 +81,8 @@ export function parseForESLint(code, options) {
             const tsResult = tsBackend.parse(
               placeholderJS,
               { ...options, ranges: true, filePath },
-              typescriptParser
+              typescriptParser,
+              code
             );
             scopeManager = tsResult.scopeManager;
             return tsResult;

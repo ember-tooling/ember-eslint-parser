@@ -56,9 +56,11 @@ const backendProbe = {
  * @param {boolean} run.ts7 lint on TS 7.1, and on TS 6 otherwise
  * @param {string[]} run.paths what to lint
  * @param {boolean} [run.fix]
+ * @param {boolean} [run.writes] with UPDATE_SNAPSHOTS=true, this run writes the .snapshot.txt files
  * @returns {Promise<string[]>} one entry for each file whose lint result is not the saved one
  */
-async function lint({ ts7, paths, fix = false }) {
+/** By default only the TS 6 run writes, so that the TS 7.1 run is checked against it. */
+async function lint({ ts7, paths, fix = false, writes = !ts7 }) {
   const parserOptions = ts7 ? {} : { projectService: true };
   const eslint = new ESLint({
     cwd: here,
@@ -86,8 +88,7 @@ async function lint({ ts7, paths, fix = false }) {
   const used = Array.from(backends);
   assert.deepEqual(used, [backend], `the ${backend} run of ${paths} used ${used}`);
 
-  /** Only the TS 6 run writes, so that the TS 7.1 run is checked against it. */
-  const update = !ts7 && process.env.UPDATE_SNAPSHOTS === 'true';
+  const update = writes && process.env.UPDATE_SNAPSHOTS === 'true';
   return checkSnapshots(results, { cwd: here, paths, update }).map(
     (failure) => `[${backend}] ${failure}`
   );
@@ -101,6 +102,14 @@ for (const run of [
   for (const ts7 of [false, true]) {
     for (const failure of await lint({ ...run, ts7 })) failures.push(failure);
   }
+}
+
+/**
+ * TS 7.1 has the type that the content mapper gives a template.
+ * TS 6 has the type of the placeholder, which is `string`, so the two backends differ in src-ts7-only/.
+ */
+for (const failure of await lint({ paths: ['src-ts7-only'], ts7: true, writes: true })) {
+  failures.push(failure);
 }
 
 // When a .d.gts.ts file sits next to a .gts file,
