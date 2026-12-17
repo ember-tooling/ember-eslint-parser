@@ -1,0 +1,8 @@
+8:5 error @typescript-eslint/no-unsafe-return
+  Unsafe return of a value of type `any`.
+12:5 error @typescript-eslint/await-thenable
+  Unexpected `await` of a non-Promise (non-"Thenable") value.
+13:5 error @typescript-eslint/no-floating-promises
+  Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.
+27:20 error @typescript-eslint/restrict-template-expressions
+  Invalid type "unknown" of template literal expression.

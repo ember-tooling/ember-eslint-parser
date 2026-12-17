@@ -1,0 +1,2 @@
+# Installed on its own in CI; see the ts7 job in .github/workflows/ci.yml.
+pnpm-lock.yaml
