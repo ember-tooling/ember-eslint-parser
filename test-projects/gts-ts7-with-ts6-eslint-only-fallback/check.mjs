@@ -9,6 +9,8 @@
  * - src/floating-promise.ts: its only error needs the type of a function
  *   imported from a .gts file.
  * - src-fixable/ checks that autofix output still parses.
+ * - TYPESCRIPT_ESLINT_EXPERIMENTAL_BACKEND=tsgo does not change the results:
+ *   the files of ember-eslint-parser stay on TS 6.
  */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -51,6 +53,40 @@ const failures = checkSnapshots(linted, { cwd: here, paths: ['src'], update }).c
   checkSnapshots(fixed, { cwd: here, paths: ['src-fixable'], update })
 );
 assert.deepEqual(failures, [], failures.join('\n\n'));
+
+process.env.TYPESCRIPT_ESLINT_EXPERIMENTAL_BACKEND = 'tsgo';
+try {
+  const backends = new Set();
+  const backendProbe = {
+    rules: {
+      backend: {
+        create(context) {
+          return {
+            Program() {
+              const { program } = context.sourceCode.parserServices;
+              backends.add('getFilesByNameMap' in program ? 'ts6' : 'ts7');
+            },
+          };
+        },
+      },
+    },
+  };
+  const withEnvironment = await new ESLint({
+    cwd: here,
+    overrideConfig: [
+      {
+        files: ['**/*.{ts,gts}'],
+        plugins: { probe: backendProbe },
+        rules: { 'probe/backend': 'warn' },
+      },
+    ],
+  }).lintFiles(['src']);
+  const environmentFailures = checkSnapshots(withEnvironment, { cwd: here, paths: ['src'] });
+  assert.deepEqual(Array.from(backends), ['ts6'], 'the environment variable moved a file off TS 6');
+  assert.deepEqual(environmentFailures, [], environmentFailures.join('\n\n'));
+} finally {
+  delete process.env.TYPESCRIPT_ESLINT_EXPERIMENTAL_BACKEND;
+}
 
 const relinter = new ESLint({ cwd: here });
 for (const result of fixed) {
