@@ -1,0 +1,2 @@
+6:3 error @typescript-eslint/no-misused-promises
+  Promise-returning method provided where a void return was expected by extended/implemented type 'Base'.

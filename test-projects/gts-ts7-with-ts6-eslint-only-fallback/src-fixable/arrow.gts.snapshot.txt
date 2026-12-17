@@ -1,0 +1,6 @@
+no errors or warnings
+
+--- fixed source ---
+export const one = (): number => {return 1};
+
+export const One = <template>{{one}}</template>;

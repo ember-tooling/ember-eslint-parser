@@ -6,19 +6,18 @@
  *   (ember-content-mapper);
  * - on TS 6, with `projectService: true`.
  *
- * The messages, their ranges, and the autofix output must be equal.
- * When they are, TS 7.1 maps content-mapped files back to the source ESLint
- * sees.
+ * The .snapshot.txt file next to each file has its lint result.
+ * For src-fixable/, that is the result of a --fix run, with the fixed source.
+ * Both runs must give that result.
+ * When they do, TS 7.1 maps content-mapped files back to the source ESLint sees.
+ *
+ * UPDATE_SNAPSHOTS=true writes the .snapshot.txt files from the TS 6 run.
  */
 import assert from 'node:assert/strict';
-import path from 'node:path';
 import { ESLint } from 'eslint';
+import { checkSnapshots } from '../../scripts/lint-snapshot.mjs';
 
 const here = import.meta.dirname;
-
-function relative(filePath) {
-  return path.relative(here, filePath);
-}
 
 // The TS 6 program has getFilesByNameMap; the TS 7.1 program does not.
 const backendProbe = {
@@ -37,7 +36,14 @@ const backendProbe = {
   },
 };
 
-async function lint({ ts7, fix }) {
+/**
+ * @param {object} run
+ * @param {boolean} run.ts7 lint on TS 7.1, and on TS 6 otherwise
+ * @param {string[]} run.paths what to lint
+ * @param {boolean} [run.fix]
+ * @returns {Promise<string[]>} one entry for each file whose lint result is not the saved one
+ */
+async function lint({ ts7, paths, fix = false }) {
   const parserOptions = ts7 ? {} : { projectService: true };
   const eslint = new ESLint({
     cwd: here,
@@ -51,45 +57,34 @@ async function lint({ ts7, fix }) {
       },
     ],
   });
-  const results = await eslint.lintFiles(['src', 'src-fixable', 'src-edge']);
+  const results = await eslint.lintFiles(paths);
   const backends = new Set();
-  const messages = [];
-  const outputs = {};
   for (const result of results) {
-    const name = relative(result.filePath);
-    for (const m of result.messages) {
-      if (m.ruleId === 'probe/backend') {
-        backends.add(m.message);
-        continue;
-      }
-      const range = `${m.line}:${m.column}-${m.endLine}:${m.endColumn}`;
-      messages.push(`${name}:${range} ${m.ruleId ?? m.message.split('\n')[0]}`);
-    }
-    if (result.output) outputs[name] = result.output;
+    result.messages = result.messages.filter((m) => {
+      if (m.ruleId !== 'probe/backend') return true;
+      backends.add(m.message);
+      return false;
+    });
   }
-  return { backends: [...backends], messages: messages.sort(), outputs };
-}
 
-const ts6 = await lint({ ts7: false, fix: false });
-const ts7 = await lint({ ts7: true, fix: false });
-assert.deepEqual(ts6.backends, ['ts6'], 'projectService: true did not use TS 6');
-assert.deepEqual(ts7.backends, ['ts7'], 'eslint.config.mjs did not use TS 7.1');
-assert.ok(ts6.messages.length > 0, 'the TS 6 run reported nothing');
+  const backend = ts7 ? 'ts7' : 'ts6';
+  const used = Array.from(backends);
+  assert.deepEqual(used, [backend], `the ${backend} run of ${paths} used ${used}`);
+
+  /** Only the TS 6 run writes, so that the TS 7.1 run is checked against it. */
+  const update = !ts7 && process.env.UPDATE_SNAPSHOTS === 'true';
+  return checkSnapshots(results, { cwd: here, paths, update }).map(
+    (failure) => `[${backend}] ${failure}`
+  );
+}
 
 const failures = [];
-try {
-  assert.deepEqual(ts7.messages, ts6.messages);
-} catch (error) {
-  failures.push(`messages differ:\n${error.message}`);
-}
-
-const ts6Fixed = await lint({ ts7: false, fix: true });
-const ts7Fixed = await lint({ ts7: true, fix: true });
-assert.ok(Object.keys(ts6Fixed.outputs).length > 0, 'the TS 6 run fixed nothing');
-for (const [name, expected] of Object.entries(ts6Fixed.outputs)) {
-  const actual = ts7Fixed.outputs[name];
-  if (actual !== expected) {
-    failures.push(`${name}: autofix output differs\n--- TS 6\n${expected}\n--- TS 7.1\n${actual}`);
+for (const run of [
+  { paths: ['src', 'src-edge'] },
+  { paths: ['src-fixable'], fix: true },
+]) {
+  for (const ts7 of [false, true]) {
+    for (const failure of await lint({ ...run, ts7 })) failures.push(failure);
   }
 }
 
@@ -128,4 +123,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`ok: TS 7.1 and TS 6 agree on ${ts6.messages.length} messages`);
+console.log('ok: TS 7.1 and TS 6 give the lint results in the .snapshot.txt files');
