@@ -133,6 +133,16 @@ if (logged.length > 0) {
   failures.push(`src-stubbed/stubbed.gts: the parser logged its parse error:\n${logged.join('\n')}`);
 }
 
+/** src-no-mapper/ has its own tsconfig, which lists no content mapper. */
+const withoutMapper = await new ESLint({ cwd: here }).lintFiles(['src-no-mapper']);
+for (const failure of checkSnapshots(withoutMapper, {
+  cwd: here,
+  paths: ['src-no-mapper'],
+  update: process.env.UPDATE_SNAPSHOTS === 'true',
+})) {
+  failures.push(failure);
+}
+
 const withoutRunExternalCode = await new ESLint({
   cwd: here,
   overrideConfig: [

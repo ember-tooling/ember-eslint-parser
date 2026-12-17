@@ -42,6 +42,25 @@ export function assertContentMappersRun(options) {
  */
 const HOVER = 1;
 
+/**
+ * TS 7.1 has no project for a .gts/.gjs file that no tsconfig includes,
+ * or whose tsconfig does not list ember-content-mapper in `contentMappers`.
+ * typescript-eslint reports both as "no project found for opened file".
+ */
+function explainNoProject(error, filePath) {
+  if (!error.message?.includes('no project found for opened file')) return error;
+
+  const explained = new Error(
+    `ember-eslint-parser: TS 7.1 found no project for ${filePath}. ` +
+      'Make sure that a tsconfig includes the file, ' +
+      'and that the tsconfig lists ember-content-mapper in contentMappers.',
+    { cause: error }
+  );
+  explained.lineNumber = 1;
+  explained.column = 1;
+  return explained;
+}
+
 function isContentMapped(filePath) {
   return filePath.endsWith('.gts') || filePath.endsWith('.gjs');
 }
@@ -141,7 +160,12 @@ export const ts7Backend = {
       projectService: undefined,
       programs: undefined,
     });
-    const typed = parser.parseForESLint(placeholderJS, options);
+    let typed;
+    try {
+      typed = parser.parseForESLint(placeholderJS, options);
+    } catch (error) {
+      throw explainNoProject(error, options.filePath);
+    }
     const { spanMap } = typed.services.esTreeNodeToTSNodeMap.get(typed.ast);
     if (!spanMap?.segments.length && syntaxOnly.ast.body.length > 0) {
       const error = new Error(
