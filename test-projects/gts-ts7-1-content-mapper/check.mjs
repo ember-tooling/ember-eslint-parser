@@ -33,6 +33,21 @@ const backendProbe = {
         };
       },
     },
+    /**
+     * A rule that starts from a TS node reports at the node that the TS node maps back to.
+     * This rule does that for the name in each export specifier.
+     */
+    'reverse-map': {
+      create(context) {
+        const { esTreeNodeToTSNodeMap, tsNodeToESTreeNodeMap } = context.sourceCode.parserServices;
+        return {
+          ExportSpecifier(node) {
+            const back = tsNodeToESTreeNodeMap.get(esTreeNodeToTSNodeMap.get(node.exported));
+            context.report({ loc: back.loc, message: `The TS node of '${node.exported.name}' maps back to here.` });
+          },
+        };
+      },
+    },
   },
 };
 
@@ -52,7 +67,7 @@ async function lint({ ts7, paths, fix = false }) {
       {
         files: ['**/*.{ts,gts}'],
         plugins: { probe: backendProbe },
-        rules: { 'probe/backend': 'warn' },
+        rules: { 'probe/backend': 'warn', 'probe/reverse-map': 'warn' },
         languageOptions: { parserOptions },
       },
     ],
