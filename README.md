@@ -88,6 +88,7 @@ Without `EXPERIMENTAL_backend`, every file is linted on TS 6.
 - `runExternalCode: true` is necessary. TS 7.1 runs the content mappers only with it, so the short form `EXPERIMENTAL_backend: 'tsgo'` cannot read `.gts`/`.gjs` files.
 - The `TYPESCRIPT_ESLINT_EXPERIMENTAL_BACKEND` environment variable does not move the files of this parser to TS 7.1. They stay on TS 6. Use the config option.
 - ember-content-mapper needs Node 22.21.1+ or 24.10.0+.
+- `.gts`/`.gjs` files lint slower on TS 7.1 than on TS 6. In a test with 300 `.gts` files, the lint took about 3 times as long. typescript-eslint makes a new TS 7.1 snapshot for each `.gts`/`.gjs` file, because the text that TS 7.1 has for the file is the output of the content mapper, not the text that ESLint gives.
 - A `.gts` file with a `.d.gts.ts` or `.gts.d.ts` file next to it gets a parse error. ember-content-mapper gives TS 7.1 the text of that file in place of the `.gts` file.
 
 ## Built-in template keywords
