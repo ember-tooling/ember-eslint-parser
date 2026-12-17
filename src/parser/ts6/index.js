@@ -13,15 +13,16 @@ export const ts6Backend = {
 
   /**
    * @param {string} placeholderJS the file with each `<template>` replaced by a same-length placeholder
-   * @param {object} options the parser options ESLint passed in
-   * @returns {{ code: string, options: object }} what to hand to `@typescript-eslint/parser`
+   * @param {object} options the parser options ESLint passed in, with `filePath` set
+   * @param {object} parser `@typescript-eslint/parser`
+   * @returns {object} the `parseForESLint` result
    */
-  prepare(placeholderJS, options) {
+  parse(placeholderJS, options, parser) {
     const typeAware = options.project || options.projectService;
-    return {
-      code: typeAware ? replaceExtensions(placeholderJS) : placeholderJS,
-      options: { ...options, extraFileExtensions: ['.gts', '.gjs'] },
-    };
+    return parser.parseForESLint(typeAware ? replaceExtensions(placeholderJS) : placeholderJS, {
+      ...options,
+      extraFileExtensions: ['.gts', '.gjs'],
+    });
   },
 
   /**

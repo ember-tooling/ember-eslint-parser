@@ -11,7 +11,7 @@
     "allowArbitraryExtensions": true,
     "types": ["ember-source/types", "@glint/ember-tsc/types"]
   },
-  "include": ["src", "src-fixable"],
+  "include": ["src", "src-fixable", "src-stubbed", "src-edge"],
   "contentMappers": [
     {
       "package": "ember-content-mapper",

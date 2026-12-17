@@ -135,11 +135,6 @@ jobs:
     needs: [tests]
     timeout-minutes: 15
     # Compares lint results on typescript-eslint's TS 7.1 backend against TS 6.
-    # typescript-eslint does not map TS 7.1's AST for content-mapped files back
-    # through their spanMap yet (typescript-eslint/typescript-eslint#13375).
-    # The project patches typescript-estree with the fix proposed there.
-    # Remove the patch when a release includes the fix.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
       - uses: wyvox/action-setup-pnpm@v4
