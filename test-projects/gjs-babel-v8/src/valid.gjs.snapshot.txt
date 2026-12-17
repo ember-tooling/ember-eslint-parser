@@ -1,0 +1,6 @@
+4:10 error no-unused-vars
+  'unusedHelper' is defined but never used.
+20:6 error no-undef
+  'NotDefined' is not defined.
+21:7 error no-undef
+  'notDefinedEither' is not defined.

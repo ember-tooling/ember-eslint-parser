@@ -1,0 +1,2 @@
+5:30 error (no rule)
+  Parsing error: Missing semicolon. (5:30)

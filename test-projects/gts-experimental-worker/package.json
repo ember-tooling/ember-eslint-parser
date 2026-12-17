@@ -4,6 +4,7 @@
   "scripts": {
     "test:check": "eslint src --max-warnings=0 | grep -q '27:9  error  '",
     "test:fix": "eslint ./src-fixable --fix --max-warnings=0",
+    "test:snapshot": "node ../../scripts/lint-snapshot.mjs src && node ../../scripts/lint-snapshot.mjs --fix src-fixable",
     "types": "tsc --noEmit"
   },
   "devDependencies": {

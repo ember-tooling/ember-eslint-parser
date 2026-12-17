@@ -1,0 +1,6 @@
+5:49 error @typescript-eslint/await-thenable
+  Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+5:52 error @typescript-eslint/await-thenable
+  Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+5:55 error @typescript-eslint/await-thenable
+  Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.

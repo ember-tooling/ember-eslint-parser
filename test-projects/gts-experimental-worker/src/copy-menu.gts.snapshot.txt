@@ -1,0 +1,10 @@
+4:7 error prefer-const
+  'getSnippetElement' is never reassigned. Use 'const' instead.
+4:26 error prefer-const
+  'toClipboard' is never reassigned. Use 'const' instead.
+4:39 error prefer-const
+  'withExtraStyles' is never reassigned. Use 'const' instead.
+16:9 error prefer-const
+  'code' is never reassigned. Use 'const' instead.
+22:9 error prefer-const
+  'code' is never reassigned. Use 'const' instead.

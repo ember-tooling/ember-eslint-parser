@@ -39,6 +39,8 @@ jobs:
       - uses: wyvox/action-setup-pnpm@v4
       - run: pnpm test
       - run: pnpm --filter '*' test
+      # Each test project keeps the lint result of each file in lint-snapshots/.
+      - run: pnpm test:snapshot
 
   tests_min_node:
     name: "Tests (Node 20)"

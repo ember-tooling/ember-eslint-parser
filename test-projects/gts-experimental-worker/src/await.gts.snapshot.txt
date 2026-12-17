@@ -1,0 +1,2 @@
+27:9 error prefer-const
+  'promise' is never reassigned. Use 'const' instead.
