@@ -167,8 +167,6 @@ export function parseForESLint(code, options) {
 
     return result;
   } catch (e) {
-    // eslint-disable-next-line no-console
-    console.error(e);
     // Convert content-tag parse errors to ESLint-compatible format
     if (e.message?.includes('Parse Error at')) {
       const [line, column] = e.message
@@ -188,6 +186,11 @@ export function parseForESLint(code, options) {
       err.fileName = filePath;
       err.index = undefined;
       throw err;
+    }
+    /** ESLint reports an error that has a position as a parse error of the file. */
+    if (e.lineNumber === undefined) {
+      // eslint-disable-next-line no-console
+      console.error(e);
     }
     throw e;
   }

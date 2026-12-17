@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { parseForESLint } from '../src/parser/gjs-gts-parser.js';
 import { replaceExtensions } from '../src/parser/ts6/ts-patch.js';
 import { transformForLint } from '../src/parser/ts6/transform-for-lint.js';
@@ -2387,6 +2387,33 @@ export const NotFound = <template>
          1 │ console.log('test)
            ╰────"
       `);
+    }
+  });
+
+  it('does not log a syntax error that ESLint reports', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const options = { comment: true, loc: true, range: true, tokens: true };
+
+    try {
+      expect(() =>
+        parseForESLint(`console.log('test)`, { ...options, filePath: 'example.gts' })
+      ).toThrow(/Expected ','/);
+      expect(consoleError).not.toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it('logs an error that has no position', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      expect(() =>
+        parseForESLint(`const x = 1;`, { filePath: 'example.gts', programs: [{}] })
+      ).toThrow();
+      expect(consoleError).toHaveBeenCalledTimes(1);
+    } finally {
+      consoleError.mockRestore();
     }
   });
 
