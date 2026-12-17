@@ -97,18 +97,30 @@ for (const [name, expected] of Object.entries(ts6Fixed.outputs)) {
 // ember-content-mapper gives TS 7.1 that file's text in place of the .gts file.
 // So nothing in the .gts file maps to it.
 // The parser must say so, not hand rules nodes without TS nodes.
-const [stubbed] = await new ESLint({ cwd: here }).lintFiles(['src-stubbed/stubbed.gts']);
-const stubbedMessages = stubbed.messages.map((m) => m.message);
+/** ESLint reports the parse error, so the parser must not also log it. */
+const logged = [];
+const consoleError = console.error;
+console.error = (...args) => logged.push(args.join(' '));
+let stubbed;
+try {
+  [stubbed] = await new ESLint({ cwd: here }).lintFiles(['src-stubbed/stubbed.gts']);
+} finally {
+  console.error = consoleError;
+}
+const stubbedMessages = stubbed.messages.map((m) => `${m.line}:${m.column} ${m.message}`);
 if (
   !(
     stubbed.messages.length === 1 &&
     stubbed.messages[0].fatal &&
-    /no mappings back to the file/.test(stubbedMessages[0])
+    /^1:1 .*no mappings back to the file/.test(stubbedMessages[0])
   )
 ) {
   failures.push(
-    `src-stubbed/stubbed.gts: expected one parse error about the mapping, got:\n${stubbedMessages.join('\n')}`
+    `src-stubbed/stubbed.gts: expected one parse error at 1:1 about the mapping, got:\n${stubbedMessages.join('\n')}`
   );
+}
+if (logged.length > 0) {
+  failures.push(`src-stubbed/stubbed.gts: the parser logged its parse error:\n${logged.join('\n')}`);
 }
 
 if (failures.length > 0) {

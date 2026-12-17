@@ -109,11 +109,15 @@ export const ts7Backend = {
     });
     const { spanMap } = typed.services.esTreeNodeToTSNodeMap.get(typed.ast);
     if (!spanMap?.segments.length) {
-      throw new Error(
+      const error = new Error(
         `ember-eslint-parser: TS 7.1's content mapper turned ${options.filePath} into text ` +
           'with no mappings back to the file, so its nodes have no type information. ' +
           'ember-content-mapper does this when a .d.gts.ts or .gts.d.ts file sits next to the .gts file.'
       );
+      /** The cause is the whole file, so ESLint reports it at the start. */
+      error.lineNumber = 1;
+      error.column = 1;
+      throw error;
     }
     linkTsNodes(syntaxOnly.ast, syntaxOnly.visitorKeys, typed, spanMap);
     return { ...syntaxOnly, services: typed.services };
