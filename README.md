@@ -65,7 +65,7 @@ With that backend on, this parser lints every file on TS 7.1, `.gts`/`.gjs` incl
 
    typescript-eslint needs both. It builds the syntax tree with `typescript`, which must be 6.0 for this backend, and it gets the types from `@typescript/native`.
 
-2. List ember-content-mapper in the `tsconfig.json`. TS 7.1 reads `.gts`/`.gjs` files through it:
+2. List ember-content-mapper in the `tsconfig.json`, or in the `jsconfig.json` of a JS project. TS 7.1 reads `.gts`/`.gjs` files through it:
 
    ```json
    {
