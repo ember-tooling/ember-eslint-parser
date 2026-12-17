@@ -118,6 +118,24 @@ if (logged.length > 0) {
   failures.push(`src-stubbed/stubbed.gts: the parser logged its parse error:\n${logged.join('\n')}`);
 }
 
+const withoutRunExternalCode = await new ESLint({
+  cwd: here,
+  overrideConfig: [
+    {
+      files: ['**/*.{ts,gts}'],
+      languageOptions: { parserOptions: { projectService: { EXPERIMENTAL_backend: 'tsgo' } } },
+    },
+  ],
+}).lintFiles(['src/component.gts']);
+for (const failure of checkSnapshots(withoutRunExternalCode, {
+  cwd: here,
+  paths: ['src/component.gts'],
+  name: 'without-run-external-code',
+  update: process.env.UPDATE_SNAPSHOTS === 'true',
+})) {
+  failures.push(failure);
+}
+
 if (failures.length > 0) {
   console.error(failures.join('\n\n'));
   process.exit(1);

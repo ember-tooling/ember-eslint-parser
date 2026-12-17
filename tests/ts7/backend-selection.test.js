@@ -33,6 +33,25 @@ describe('selectTypescriptBackend', () => {
     }
   });
 
+  it('rejects a .gts/.gjs file when TS 7.1 does not run the content mappers', () => {
+    const withoutMappers = [
+      { EXPERIMENTAL_backend: 'tsgo' },
+      { EXPERIMENTAL_backend: { type: 'tsgo' } },
+      { EXPERIMENTAL_backend: { type: 'tsgo', runExternalCode: false } },
+    ];
+
+    for (const projectService of withoutMappers) {
+      for (const filePath of ['/p/a.gts', '/p/a.gjs']) {
+        expect(() => selectTypescriptBackend({ projectService, filePath })).toThrow(
+          /\/p\/a\.g[tj]s .* runExternalCode: true/
+        );
+      }
+      for (const filePath of ['/p/a.ts', '/p/a.js']) {
+        expect(selectTypescriptBackend({ projectService, filePath })).toBe(ts7Backend);
+      }
+    }
+  });
+
   it('uses TS 6 otherwise', () => {
     for (const filePath of ['/p/a.gts', '/p/a.ts']) {
       expect(selectTypescriptBackend({ projectService: true, filePath })).toBe(ts6Backend);
