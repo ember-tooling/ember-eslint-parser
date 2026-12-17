@@ -65,7 +65,7 @@ async function lint({ ts7, paths, fix = false }) {
     fix,
     overrideConfig: [
       {
-        files: ['**/*.{ts,gts}'],
+        files: ['**/*.{ts,gts,gjs}'],
         plugins: { probe: backendProbe },
         rules: { 'probe/backend': 'warn', 'probe/reverse-map': 'warn' },
         languageOptions: { parserOptions },
@@ -137,7 +137,7 @@ const withoutRunExternalCode = await new ESLint({
   cwd: here,
   overrideConfig: [
     {
-      files: ['**/*.{ts,gts}'],
+      files: ['**/*.{ts,gts,gjs}'],
       languageOptions: { parserOptions: { projectService: { EXPERIMENTAL_backend: 'tsgo' } } },
     },
   ],

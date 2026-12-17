@@ -3,7 +3,7 @@ import ts from 'typescript-eslint';
 
 export default ts.config(
   {
-    files: ['**/*.{ts,gts}'],
+    files: ['**/*.{ts,gts,gjs}'],
     extends: [ts.configs.recommendedTypeChecked],
     languageOptions: {
       parser: emberParser,
