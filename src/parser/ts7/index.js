@@ -43,6 +43,7 @@ function walk(visitorKeys, node, visit) {
  * So its range goes through the span map to the output,
  * and the `typed` node of the same type at that range lends its TS node.
  * Nodes the mapper did not carry over get no TS node, so they get no types.
+ * Nodes typescript-estree gives no TS node, such as `TSTypeAnnotation`, get none here either.
  */
 function linkTsNodes(ast, visitorKeys, typed, spanMap) {
   const { esTreeNodeToTSNodeMap, tsNodeToESTreeNodeMap } = typed.services;
@@ -71,14 +72,6 @@ function linkTsNodes(ast, visitorKeys, typed, spanMap) {
       link(node, tsNode);
       return;
     }
-  });
-
-  // A type annotation's range starts at its `:`, which TS keeps out of the type node.
-  // typescript-estree maps it to the type node, so do the same.
-  walk(visitorKeys, ast, (node) => {
-    if (node.type !== 'TSTypeAnnotation' || esTreeNodeToTSNodeMap.has(node)) return;
-    const tsNode = esTreeNodeToTSNodeMap.get(node.typeAnnotation);
-    if (tsNode) esTreeNodeToTSNodeMap.set(node, tsNode);
   });
 }
 
