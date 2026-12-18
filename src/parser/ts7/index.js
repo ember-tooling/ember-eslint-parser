@@ -84,6 +84,11 @@ function linkTsNodes(ast, visitorKeys, typed) {
        */
       if (tsNodeToESTreeNodeMap.get(tsNode) === match) tsNodeToESTreeNodeMap.set(tsNode, node);
     }
+    /** A top-level `<template>` is an expression in the placeholder JS, and a default export in the mapper's output. */
+    if (node.type === 'ExpressionStatement' && match.type === 'ExportDefaultDeclaration') {
+      pair(node.expression, match.declaration);
+      return;
+    }
     if (node.type !== match.type) return;
 
     for (const key of visitorKeys[node.type] ?? []) {
@@ -120,12 +125,14 @@ export const ts7Backend = {
 
   /**
    * @param {string} placeholderJS the file with each `<template>` replaced by a same-length placeholder
-   * @param {object} options the parser options ESLint passed in, with `filePath` set
+   * @param {object} parserOptions the parser options ESLint passed in, with `filePath` set
    * @param {object} parser `@typescript-eslint/parser`
    * @param {string} source the text of the file
    * @returns {object} the `parseForESLint` result for `placeholderJS`
    */
-  parse(placeholderJS, options, parser, source) {
+  parse(placeholderJS, parserOptions, parser, source) {
+    /** typescript-eslint rejects this option on TS 7.1, and eslint-plugin-ember's gts config sets it. */
+    const options = { ...parserOptions, extraFileExtensions: undefined };
     if (!isContentMapped(options.filePath)) return parser.parseForESLint(placeholderJS, options);
 
     const syntaxOnly = parser.parseForESLint(placeholderJS, {
