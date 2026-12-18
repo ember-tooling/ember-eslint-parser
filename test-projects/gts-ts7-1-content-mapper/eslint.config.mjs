@@ -13,7 +13,16 @@ export default ts.config(
           EXPERIMENTAL_backend: { type: 'tsgo', runExternalCode: true },
         },
         tsconfigRootDir: import.meta.dirname,
+        // eslint-plugin-ember's gts config sets this.
+        extraFileExtensions: ['.gts'],
       },
+    },
+  },
+  {
+    files: ['src-edge/satisfies.gts'],
+    rules: {
+      // Needs the TS node of the type arguments.
+      '@typescript-eslint/no-unnecessary-type-arguments': 'error',
     },
   },
   {
