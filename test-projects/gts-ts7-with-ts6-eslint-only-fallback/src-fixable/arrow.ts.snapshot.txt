@@ -1,0 +1,4 @@
+no errors or warnings
+
+--- fixed source ---
+export const one = (): number => {return 1};

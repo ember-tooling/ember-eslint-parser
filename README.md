@@ -46,6 +46,50 @@ If you use type-aware rules, route `.js`/`.ts` through this parser too, as
 `.ts` file importing from a `.gts` gets an `error` type for that import. This
 parser rewrites the specifier first.
 
+## TypeScript 7.1 (experimental)
+
+typescript-eslint 8.76.0 and newer can get type information from TypeScript 7.1, through its experimental project service.
+With that backend on, this parser lints every file on TS 7.1, `.gts`/`.gjs` included.
+
+1. Install TS 7.1.2 or newer as `@typescript/native`, keep TS 6.0 as `typescript`, and install [ember-content-mapper](https://github.com/NullVoxPopuli/ember-content-mapper):
+
+   ```json
+   {
+     "devDependencies": {
+       "@typescript/native": "npm:typescript@^7.1.2",
+       "ember-content-mapper": "^0.7.0",
+       "typescript": "~6.0.0"
+     }
+   }
+   ```
+
+   typescript-eslint needs both. It builds the syntax tree with `typescript`, which must be 6.0 for this backend, and it gets the types from `@typescript/native`.
+
+2. List ember-content-mapper in the `tsconfig.json`, or in the `jsconfig.json` of a JS project. TS 7.1 reads `.gts`/`.gjs` files through it:
+
+   ```json
+   {
+     "contentMappers": [{ "package": "ember-content-mapper" }]
+   }
+   ```
+
+3. Turn the backend on in the ESLint config:
+
+   ```js
+   parserOptions: {
+     projectService: {
+       EXPERIMENTAL_backend: { type: 'tsgo', runExternalCode: true },
+     },
+   }
+   ```
+
+Without `EXPERIMENTAL_backend`, every file is linted on TS 6.
+
+- `runExternalCode: true` is necessary. TS 7.1 runs the content mappers only with it, so the short form `EXPERIMENTAL_backend: 'tsgo'` cannot read `.gts`/`.gjs` files.
+- The `TYPESCRIPT_ESLINT_EXPERIMENTAL_BACKEND` environment variable does not move the files of this parser to TS 7.1. They stay on TS 6. Use the config option.
+- ember-content-mapper needs Node 22.21.1+ or 24.10.0+.
+- A `.gts` file with a `.d.gts.ts` or `.gts.d.ts` file next to it gets a parse error. ember-content-mapper gives TS 7.1 the text of that file in place of the `.gts` file.
+
 ## Built-in template keywords
 
 Ember 7.1 added built-in template keywords, such as `eq`, `and` and `on`, that `.gjs`/`.gts` templates can use without an import. The parser treats them as defined when the linted file resolves `ember-source` 7.1 or newer, so `no-undef` doesn't flag them. In a monorepo, each package uses its own `ember-source`.

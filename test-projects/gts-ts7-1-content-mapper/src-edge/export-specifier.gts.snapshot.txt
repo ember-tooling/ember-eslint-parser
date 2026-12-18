@@ -1,0 +1,2 @@
+3:10 warning probe/reverse-map
+  The TS node of 'size' maps back to here.

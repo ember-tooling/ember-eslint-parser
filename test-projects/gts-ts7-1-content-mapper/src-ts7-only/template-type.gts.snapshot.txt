@@ -1,0 +1,2 @@
+4:20 error @typescript-eslint/restrict-template-expressions
+  Invalid type "TemplateOnlyComponent<never> & (abstract new () => InvokableInstance<() => ComponentReturn<{}>> & HasContext<TemplateContext<void, {}, {}, void>>)" of template literal expression.

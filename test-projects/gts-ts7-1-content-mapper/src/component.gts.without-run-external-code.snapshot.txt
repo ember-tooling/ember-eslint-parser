@@ -1,0 +1,2 @@
+1:1 error (no rule)
+  Parsing error: ember-eslint-parser: TS 7.1 reads <project>/src/component.gts through the tsconfig's contentMappers, and it runs them only with runExternalCode. Set parserOptions.projectService to { EXPERIMENTAL_backend: { type: 'tsgo', runExternalCode: true } }.

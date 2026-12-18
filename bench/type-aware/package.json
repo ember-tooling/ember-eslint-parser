@@ -1,0 +1,16 @@
+{
+  "name": "@bench/type-aware",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@glimmer/component": "2.1.1",
+    "@glint/ember-tsc": "1.14.6",
+    "@glint/template": "1.11.2",
+    "@typescript-eslint/parser": "8.76.0",
+    "@typescript/native": "npm:typescript@7.1.2",
+    "ember-content-mapper": "0.7.0",
+    "ember-eslint-parser": "file:../..",
+    "ember-source": "7.3.1",
+    "typescript": "6.0.3"
+  }
+}

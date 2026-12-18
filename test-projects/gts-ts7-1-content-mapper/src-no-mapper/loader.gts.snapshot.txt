@@ -1,0 +1,2 @@
+1:1 error (no rule)
+  Parsing error: ember-eslint-parser: TS 7.1 found no project for <project>/src-no-mapper/loader.gts. Make sure that a tsconfig includes the file, and that the tsconfig lists ember-content-mapper in contentMappers.
