@@ -82,7 +82,7 @@
       "optional": true
     }
   },
-  "packageManager": "pnpm@10.34.4",
+  "packageManager": "pnpm@10.34.10",
   "engines": {
     "node": ">=16.0.0"
   },
